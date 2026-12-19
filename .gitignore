@@ -1,0 +1,22 @@
+# SOP reference document (business reference, not source code)
+Cafe refund SOP.pdf
+*.pdf
+
+# Python artifacts
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.venv/
+venv/
+ENV/
+
+# Environment / local config
+.env
+
+# OS / editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
