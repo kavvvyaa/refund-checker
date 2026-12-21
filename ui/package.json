@@ -1,0 +1,16 @@
+{
+  "name": "chai-corner-refund-ui",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "React Ink terminal UI for the Chai Corner Cafe refund chatbot.",
+  "scripts": {
+    "start": "tsx src/app.tsx",
+    "demo": "tsx src/app.tsx --demo"
+  },
+  "dependencies": {
+    "ink": "^8.0.0",
+    "react": "^19.3.1",
+    "tsx": "^4.23.16"
+  }
+}

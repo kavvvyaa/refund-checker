@@ -15,6 +15,9 @@ ENV/
 # Environment / local config
 .env
 
+# Node / Ink UI
+node_modules/
+
 # OS / editor files
 .DS_Store
 Thumbs.db

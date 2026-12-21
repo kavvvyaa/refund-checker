@@ -7,6 +7,7 @@ This module implements the customer refund rules defined in
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from dataclasses import dataclass
 from enum import Enum
@@ -219,6 +220,11 @@ def build_parser() -> argparse.ArgumentParser:
         required=True,
         help="Original payment method; refunds are returned the same way.",
     )
+    parser.add_argument(
+        "--json",
+        action="store_true",
+        help="Print the decision as JSON (used by the terminal UI).",
+    )
     return parser
 
 
@@ -227,6 +233,7 @@ def main(argv: list[str] | None = None) -> int:
     if not args_list:
         request = run_questionnaire()
         print()
+        as_json = False
     else:
         args = build_parser().parse_args(argv)
         request = RefundRequest(
@@ -236,8 +243,23 @@ def main(argv: list[str] | None = None) -> int:
             amount_inr=args.amount,
             payment_method=PaymentMethod(args.payment_method),
         )
+        as_json = args.json
 
     result = evaluate_refund(request)
+
+    if as_json:
+        print(
+            json.dumps(
+                {
+                    "decision": result.decision.value,
+                    "reason": result.reason,
+                    "refund_method": (
+                        result.refund_method.value if result.refund_method else None
+                    ),
+                }
+            )
+        )
+        return 0
 
     print(f"Decision: {result.decision.value}")
     print(f"Reason: {result.reason}")

@@ -5,6 +5,9 @@ Simple Python helper for Chai Corner Cafe refund decisions. The business rules c
 
 ## Files
 - `refund.py` — refund decision logic and a small CLI.
+- `chatbot.py` — SOP-grounded refund chatbot using the Gemini API.
+- `ui/` — React Ink terminal UI for the chatbot (Node/npm).
+- `run.py` / `run.cmd` — single entry point for all the tools.
 - `Cafe refund SOP.pdf` — source SOP (business reference).
 
 ## Refund rules (from SOP)
@@ -22,6 +25,20 @@ Refunds are paid back the same way the customer paid (cash or UPI).
 
 ## How to run
 Requires Python 3.10+.
+
+Everything can be started from the project root through `run.py`:
+
+```powershell
+python run.py ui        # terminal chat UI
+python run.py chat      # plain terminal chatbot
+python run.py refund    # refund checker
+```
+
+Extra arguments are forwarded: `python run.py chat --question "..."` and
+`python run.py refund --days-since-purchase 2 --has-bill --amount 450 --payment-method cash`.
+On Windows `run.cmd ui` does the same thing.
+
+The individual commands below still work as well.
 
 Interactive questionnaire (4 questions):
 
@@ -42,8 +59,52 @@ python refund.py --days-since-purchase 2 --has-bill --amount 450 --payment-metho
 python refund.py --days-since-purchase 1 --has-bill --amount 600 --payment-method upi
 ```
 
+Add `--json` to print the decision as JSON; the terminal UI uses this mode so
+the SOP logic stays in one place.
+
+## Chatbot
+`chatbot.py` answers refund questions using only `Cafe refund SOP.pdf` as its
+knowledge source. It calls the Gemini API with the SOP PDF sent inline, uses
+`gemini-3.5-flash-lite` (free tier) with temperature `0.6`, and keeps the whole
+conversation in memory for the session (forgotten on exit or `/reset`). It
+replies in English or Hinglish, matching the customer's language, in a friendly
+but professional tone.
+
+`GEMINI_API_KEY` must be set in `.env` (gitignored) or the environment.
+
+```powershell
+python chatbot.py            # interactive chat
+python chatbot.py --question "Can I refund an opened drink?"
+```
+
+- It greets with `How can I help you?`.
+- Type `Exit` to quit. `/reset` clears the conversation, `/help` lists commands.
+- If a question is not covered by the SOP, the bot says so instead of guessing.
+- Model and temperature are constants at the top of `chatbot.py`.
+
+### Terminal UI (React Ink)
+`ui/` is an Ink app that wraps `chatbot.py` (spawned in `--json-chat` mode), so
+the SOP and Gemini logic stay in Python and the UI only renders the conversation.
+
+```powershell
+cd ui
+npm install
+npm start        # interactive chat
+npm run demo     # render a preview frame and exit
+```
+
+Or from the project root without changing folders:
+`npm --prefix ui start` (or `python run.py ui`, `python run.py ui --demo`).
+
+- Chat and refund checking share one screen: `/refund` starts a 4-question
+  refund check, `/cancel` stops it, and the decision is computed by
+  `refund.py --json`.
+- Type `Exit` to quit. `/reset` clears the history on both sides; `/help` lists commands.
+- Set `PYTHON_BIN` if `python` is not the right interpreter command.
+- The app talks to the Python engine over JSON lines on stdin/stdout.
+
 ## Development notes
-- Keep the project dependency-free (standard library only).
+- Keep the Python code dependency-free (standard library only); the Ink UI in `ui/` has its own npm dependencies.
 - Keep `refund.py` as the single source of truth for refund decision logic.
 - When changing rules, update both `refund.py` and this file to match the SOP.
 - Prefer small, readable functions and explicit names over extra abstractions.
