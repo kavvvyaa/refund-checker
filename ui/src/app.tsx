@@ -4,6 +4,8 @@ import { ChatBridge, checkRefund, type BridgeReply } from "./chat-bridge";
 
 type Role = "header" | "user" | "bot" | "error" | "system";
 
+type Language = "en" | "hinglish";
+
 type Message = {
   id: number;
   role: Role;
@@ -29,6 +31,21 @@ const ROLE_STYLES = {
 } as const;
 
 const WELCOME = "How can I help you?";
+
+const LANGUAGE_PROMPT =
+  "Select language / Bhasha chunein:\n1. English\n2. Hinglish\nEnter 1 or 2.";
+
+const LANGUAGE_NAMES: Record<Language, string> = {
+  en: "English",
+  hinglish: "Hinglish",
+};
+
+function parseLanguage(value: string): Language | null {
+  const word = value.trim().toLowerCase();
+  if (["1", "en", "eng", "english"].includes(word)) return "en";
+  if (["2", "hi", "hindi", "hinglish"].includes(word)) return "hinglish";
+  return null;
+}
 
 // Label gutter on the left of every message, plus a minimum width so the
 // layout stays usable in very narrow terminals.
@@ -144,6 +161,7 @@ type ChatInputProps = {
   disabled: boolean;
   active: boolean;
   columns: number;
+  placeholder?: string;
 };
 
 function ChatInput({
@@ -153,6 +171,7 @@ function ChatInput({
   disabled,
   active,
   columns,
+  placeholder = "Ask about refunds…",
 }: ChatInputProps) {
   useInput(
     (input, key) => {
@@ -190,7 +209,7 @@ function ChatInput({
         {"› "}
       </Text>
       <Box width={inputWidth} flexShrink={0}>
-        {value ? <Text wrap="wrap">{value}</Text> : <Text dimColor>Ask about refunds…</Text>}
+        {value ? <Text wrap="wrap">{value}</Text> : <Text dimColor>{placeholder}</Text>}
         <Text color="green">▌</Text>
       </Box>
     </Box>
@@ -204,11 +223,12 @@ function App({ demo = false }: { demo?: boolean }) {
   const nextId = useRef(2);
   const [messages, setMessages] = useState<Message[]>([
     { id: 0, role: "header", text: "" },
-    { id: 1, role: "bot", text: WELCOME },
+    { id: 1, role: "bot", text: LANGUAGE_PROMPT },
   ]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState<string | null>(null);
   const [wizard, setWizard] = useState<WizardState | null>(null);
+  const [choosingLanguage, setChoosingLanguage] = useState(true);
 
   useEffect(() => {
     if (demo) {
@@ -319,6 +339,19 @@ function App({ demo = false }: { demo?: boolean }) {
       exit();
       return;
     }
+    if (choosingLanguage) {
+      push("user", text);
+      const choice = parseLanguage(text);
+      if (!choice) {
+        push("bot", "Please enter 1 for English or 2 for Hinglish.");
+        return;
+      }
+      setChoosingLanguage(false);
+      await bridgeRef.current?.setLanguage(choice);
+      push("system", `Language: ${LANGUAGE_NAMES[choice]}`);
+      push("bot", WELCOME);
+      return;
+    }
     if (text === "/reset") {
       setWizard(null);
       void bridgeRef.current?.reset();
@@ -326,10 +359,16 @@ function App({ demo = false }: { demo?: boolean }) {
       push("bot", WELCOME);
       return;
     }
+    if (text === "/language") {
+      setWizard(null);
+      setChoosingLanguage(true);
+      push("bot", LANGUAGE_PROMPT);
+      return;
+    }
     if (text === "/help") {
       push(
         "system",
-        "Commands: /refund guided refund check · /cancel stops it · /reset clears the conversation · /help shows this · Exit quits.",
+        "Commands: /language change reply language · /refund guided refund check · /cancel stops it · /reset clears the conversation · /help shows this · Exit quits.",
       );
       return;
     }
@@ -375,8 +414,11 @@ function App({ demo = false }: { demo?: boolean }) {
           disabled={loading !== null || demo}
           active={!demo && Boolean(process.stdin.isTTY)}
           columns={columns}
+          placeholder={choosingLanguage ? "Type 1 or 2…" : "Ask about refunds…"}
         />
-        <Text dimColor>Enter to send · /refund · /reset · /help · Exit to quit</Text>
+        <Text dimColor>
+          Enter to send · /language · /refund · /reset · /help · Exit to quit
+        </Text>
       </Box>
     </Box>
   );

@@ -15,6 +15,9 @@ ENV/
 # Environment / local config
 .env
 
+# Decision logs (kept locally, never committed)
+logs/
+
 # Node / Ink UI
 node_modules/
 

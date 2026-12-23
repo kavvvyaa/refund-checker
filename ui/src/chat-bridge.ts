@@ -4,8 +4,9 @@ import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 
 export type BridgeReply = {
-  type: "reply" | "error" | "reset";
+  type: "reply" | "error" | "reset" | "language";
   text?: string;
+  language?: "en" | "hinglish";
 };
 
 export type RefundRequest = {
@@ -149,6 +150,10 @@ export class ChatBridge {
 
   reset(): Promise<BridgeReply> {
     return this.request({ command: "reset" });
+  }
+
+  setLanguage(language: "en" | "hinglish"): Promise<BridgeReply> {
+    return this.request({ command: "language", language });
   }
 
   close(): void {

@@ -6,6 +6,7 @@ Simple Python helper for Chai Corner Cafe refund decisions. The business rules c
 ## Files
 - `refund.py` — refund decision logic and a small CLI.
 - `chatbot.py` — SOP-grounded refund chatbot using the Gemini API.
+- `refund_actions.py` / `mailer.py` — structured decision handling and Resend email.
 - `ui/` — React Ink terminal UI for the chatbot (Node/npm).
 - `run.py` / `run.cmd` — single entry point for all the tools.
 - `Cafe refund SOP.pdf` — source SOP (business reference).
@@ -77,10 +78,27 @@ python chatbot.py            # interactive chat
 python chatbot.py --question "Can I refund an opened drink?"
 ```
 
-- It greets with `How can I help you?`.
+- It greets with `How can I help you?` after asking for the reply language
+  (English or Hinglish); `/language` changes it later.
 - Type `Exit` to quit. `/reset` clears the conversation, `/help` lists commands.
 - If a question is not covered by the SOP, the bot says so instead of guessing.
 - Model and temperature are constants at the top of `chatbot.py`.
+
+### Refund decisions and email
+When the bot reaches a final refund decision it ends its reply with a small
+`refund_decision` JSON block (decision, details, reason). `chatbot.py` parses it
+with `refund_actions.py`, re-checks the details with `refund.py` (the SOP stays
+the single source of truth), and then:
+
+- **Approve** — asks for the customer's email and mails them
+  "Your refund has been successfully processed." with the collected details.
+- **Reject** — prints a rejection message; no mail is sent.
+- **Ask manager** — emails `MANAGER_MAIL` with "Please handle this refund query."
+
+Emails go through Resend (`mailer.py`). Required `.env` keys:
+`RESEND_API_KEY`, `SENDER_MAIL`, `MANAGER_MAIL`. The `onboarding@resend.dev`
+test sender only delivers to the Resend account owner until a domain is
+verified.
 
 ### Terminal UI (React Ink)
 `ui/` is an Ink app that wraps `chatbot.py` (spawned in `--json-chat` mode), so
